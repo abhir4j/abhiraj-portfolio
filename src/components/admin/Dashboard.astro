@@ -64,7 +64,7 @@ const initials = site.profile.name.split(/\s+/).slice(0,2).map(s => s[0]).join('
       {['posts','projects'].includes(view) &&
         <a class="button primary" href={'?view=' + kind.slice(0,-1)}>+ New {kind.slice(0,-1)}</a>}
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert">{error} <a class="text-link" href={Astro.url.pathname + Astro.url.search} target="_blank" rel="noopener">Check saved version ↗</a></p>}
     {message && <p role="status">{message} {message === done.trash && <a href="?view=trash">Open Trash</a>}</p>}
     {editing ? (
       id && !item ? <p>This item is no longer available. Check Trash or return to the list.</p> :

@@ -4,7 +4,7 @@ import Dashboard from '../components/admin/Dashboard.astro';
 import { configured, lifetime, login, sameOrigin, signedIn } from '../lib/auth.js';
 import { loadEditor } from '../lib/posts.js';
 import { changeSite, InputError } from '../lib/editor.js';
-import { hasStore, saveSnapshot } from '../lib/storage.js';
+import { hasStore, saveSnapshot, SaveError } from '../lib/storage.js';
 
 export const prerender = false;
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -23,6 +23,7 @@ let error = '';
 let form: FormData | null = null;
 let snapshot;
 let preview;
+const editorLink = Astro.url.pathname + Astro.url.search;
 
 if (Astro.request.method === 'POST') {
   if (!ready || !sameOrigin(Astro.request, Astro.url.origin)) return new Response('Forbidden', { status: 403 });
@@ -64,10 +65,26 @@ if (authorized) {
       }
     }
   } catch (e) {
-    Astro.response.status = e instanceof InputError ? 422 : 503;
-    error = e instanceof InputError ? e.message : 'Could not confirm your changes. Check the saved version in a new tab before trying again.';
+    const status = e instanceof InputError ? 422 : e instanceof SaveError ? e.status : 503;
+    Astro.response.status = status;
+    if (!(e instanceof InputError)) {
+      // Keep credentials, article text, links and raw provider messages out of logs.
+      console.error('Portfolio editor request failed', {
+        stage: !snapshot ? 'load' : e instanceof SaveError ? 'save' : 'prepare',
+        status, type: e instanceof Error ? e.constructor.name : 'Unknown',
+        reason: e instanceof SaveError ? e.message : undefined,
+      });
+    }
+    error = e instanceof InputError || e instanceof SaveError ? e.message :
+      snapshot ? 'The editor could not prepare the changes. No save was sent.' :
+      'The editor could not load the current version. Try opening it again in a moment.';
   }
 }
+const recovery = authorized && !snapshot && form ? [...form.entries()]
+  .filter(([field]) => ['title', 'category', 'excerpt', 'body', 'time', 'description', 'tags', 'repo', 'demo',
+    'intro', 'about', 'name', 'tagline', 'label', 'url', 'aboutTitle', 'projectsTitle', 'writingTitle',
+    'blogTitle', 'readLabel', 'blogLabel', 'order', 'latest', 'color'].includes(field))
+  .map(([field, value]) => field + '\n' + value).join('\n\n') : '';
 ---
 <!doctype html>
 <html lang="en">
@@ -84,10 +101,13 @@ if (authorized) {
         <a class="text-link" href="/blog/">← Back to blog</a>
         <div class="panel login">
           <p class="kicker">Site editor</p>
-          <h1>Author sign in</h1>
+          <h1>{authorized ? 'Editor unavailable' : 'Author sign in'}</h1>
           {error && <p role="alert">{error}</p>}
           {!ready ? <p>Publishing is unavailable in this environment.</p> : authorized ? (
-            <a href="/admin/">Reload editor</a>
+            <>
+              {recovery && <label>Copy your unsaved changes<textarea readonly rows="10">{recovery}</textarea></label>}
+              <a class="text-link" href={editorLink} target="_blank" rel="noopener">Reopen editor in a new tab ↗</a>
+            </>
           ) : (
             <form method="post">
               <label>Author password
