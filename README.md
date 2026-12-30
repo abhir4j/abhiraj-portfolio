@@ -1,24 +1,24 @@
 # Abhiraj Singh’s portfolio
 
-The site runs on Astro and Vercel. The home page, [blog](https://abhiraj-singh.vercel.app/blog/) and RSS feed use the same list of published posts.
+The [portfolio](https://abhiraj-singh.vercel.app/) runs on Astro and Vercel. Sign in to the [site editor](https://abhiraj-singh.vercel.app/admin/) with the private author password.
 
-## Publishing
+## Editing the site
 
-1. Open [the author page](https://abhiraj-singh.vercel.app/admin/) and enter the private author password.
-2. Add a title, category and Markdown body. A summary is optional.
-3. Choose **Preview** to check the article. Choose **Publish** to save it and open its public URL.
+- **Posts** lists published posts, scheduled posts and private drafts. The path under each title distinguishes posts that have the same title. Editing the title keeps that path.
+- **New post** accepts Markdown. Preview shows unsaved changes. Save draft keeps the post private. Publish with a blank time to use the current time, choose an earlier time to backdate, or set a future time to schedule. The editor uses India Standard Time (UTC+05:30) on every device. Scheduled posts become visible on the first page request at or after that time.
+- **Projects** manages the project name, description, tags, demo and source links. The first two public projects appear on the homepage. Use the arrows to reorder them.
+- **Homepage** controls the name, tagline and social links. **About me** controls both the short homepage introduction and the full biography.
+- **Appearance** controls the section order, visible homepage sections, headings, button labels, number of recent posts and accent color. Hiding a section on the homepage leaves its dedicated page available.
+- **Trash** restores an item to its previous state or removes it permanently from the active site. Removal does not erase source files from Git history or backups.
 
-Preview does not save a draft. Keep a separate copy for longer writing sessions. Posts with the same generated URL are rejected to protect existing work. Sign out when finished.
+## Storage and deployment
 
-The original posts are Markdown pages under `src/pages/posts/`. The editor adds new articles to `journal/posts.json` in a private Vercel Blob store. New posts appear without a rebuild. The editor does not modify the Git repository.
+All content changes use server-rendered forms with same-origin validation and a signed author session. Keep the password private. Sessions expire after eight hours. Rotate the password in the Production environment and redeploy to invalidate sessions on the new deployment.
+
+The first save seeds a private Vercel Blob snapshot at `portfolio/site-v1.json` from the existing `journal/posts.json` (if present), the original Markdown files in `src/data/posts/` and the portfolio defaults. Subsequent requests use the saved snapshot. The original blob remains as a backup. Writes check the revision shown by the form and the store's ETag to prevent stale edits. Reopen an old tab before editing if another tab has saved changes.
 
 ## Development
 
-Use Node 22.12+ and run `npm ci`, `node --test` and `npm run build`. Start a local server with `npm run dev -- --background`. Stop it with `npm run dev -- stop`.
+Use Node 22.12+ and run `npm ci`, `node --test` and `npm run build`. Run `npx astro dev --background` and stop with `npx astro dev stop`.
 
-Without server credentials the original posts still work and the editor is disabled. For a local publishing test, use a separate private Blob store and set these server environment variables before starting Astro.
-
-- `BLOB_READ_WRITE_TOKEN` for the private store
-- `BLOG_ADMIN_PASSWORD` with a unique random value of at least 32 characters
-
-Never commit credentials or expose them as client environment variables. Production credentials belong in the Vercel project's Production environment. Rotate the author password there and redeploy to invalidate existing sessions on that deployment. Sessions expire after eight hours.
+The editor is disabled without server credentials. Use a separate private development store and set `BLOB_READ_WRITE_TOKEN` and a unique random `BLOG_ADMIN_PASSWORD` of at least 32 characters in the server environment. Never commit credentials or expose them as client variables.

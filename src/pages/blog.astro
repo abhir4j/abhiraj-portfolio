@@ -1,28 +1,19 @@
 ---
-import '../styles/style.css';
+import Site from '../layouts/Site.astro';
 import PostCard from '../components/PostCard.astro';
 import { getPosts } from '../lib/posts.js';
+import { localTime } from '../lib/editor.js';
 export const prerender = false;
-const { posts, unavailable } = await getPosts();
+const { posts, profile, unavailable } = await getPosts(Astro.response);
+const year = (post: {published: string}) => localTime(post.published).slice(0, 4);
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Blog | Abhiraj Singh</title>
-    <link rel="alternate" type="application/rss+xml" title="Abhiraj Singh" href="/rss.xml" />
-  </head>
-  <body>
-    <main class="container">
-      <a href="/" class="nav-link">&larr; Back to Home</a>
-      <h1 class="hero-title" style="margin-bottom: 40px;">Blog</h1>
-      {unavailable && <p>Recent posts are temporarily unavailable. Please try again in a moment.</p>}
-      {posts.map(post => <PostCard post={post} />)}
-      <footer class="journal-links">
-        <a href="/rss.xml">RSS feed</a>
-        <a href="/admin/" rel="nofollow">Author sign in</a>
-      </footer>
-    </main>
-  </body>
-</html>
+<Site {profile} {unavailable} title={profile.blogTitle}>
+  <h1 class="hero-title page-title">{profile.blogTitle}</h1>
+  {!posts.length && <p>No published posts yet.</p>}
+  {posts.map((post, index) => (
+    <>
+      {(!index || year(post) !== year(posts[index-1])) && <h2 class="year">{year(post)}</h2>}
+      <PostCard {post} />
+    </>
+  ))}
+</Site>

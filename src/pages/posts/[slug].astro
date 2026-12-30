@@ -1,0 +1,9 @@
+---
+import MarkdownPostLayout from '../../layouts/MarkdownPostLayout.astro';
+import { getPosts } from '../../lib/posts.js';
+export const prerender = false;
+const { posts, profile, unavailable } = await getPosts(Astro.response);
+const post = posts.find(item => item.id === 'posts/' + Astro.params.slug);
+if (!post && !unavailable) Astro.response.status = 404;
+---
+<MarkdownPostLayout {post} {profile} {unavailable} />

@@ -1,0 +1,12 @@
+---
+import Site from '../layouts/Site.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { getPosts } from '../lib/posts.js';
+export const prerender = false;
+const { projects, profile, unavailable } = await getPosts(Astro.response);
+---
+<Site {profile} {unavailable} title={profile.projectsTitle}>
+  <h1 class="hero-title page-title">{profile.projectsTitle}</h1>
+  <div class="project-grid">{projects.map(project => <ProjectCard {project} />)}</div>
+  {!projects.length && <p>No published projects yet.</p>}
+</Site>

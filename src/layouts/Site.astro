@@ -1,0 +1,32 @@
+---
+import '../styles/style.css';
+import { colors } from '../lib/defaults.js';
+const { profile, title, unavailable, description = profile.tagline } = Astro.props;
+const home = Astro.url.pathname === '/';
+const accent = colors[profile.color as keyof typeof colors] ?? colors.Ink;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{home ? profile.name + ' | Portfolio' : title + ' | ' + profile.name}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title={profile.name} href="/rss.xml" />
+    {home && <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />}
+  </head>
+  <body style={`--accent:${accent}`}>
+    <div class="container">
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/">{home ? 'Home' : '← Home'}</a>
+        <a href="/about/">{profile.aboutTitle}</a>
+        <a href="/projects/">{profile.projectsTitle}</a>
+        <a href="/blog/">{profile.blogTitle}</a>
+      </nav>
+      <main>
+        {unavailable ? <p>The portfolio is temporarily unavailable. Please try again shortly.</p> : <slot />}
+      </main>
+      <footer class="journal-links"><a href="/rss.xml">RSS feed</a><a href="/admin/" rel="nofollow">Author sign in</a></footer>
+    </div>
+  </body>
+</html>

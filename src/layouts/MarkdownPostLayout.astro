@@ -1,41 +1,18 @@
 ---
-import "../styles/style.css";
-
-const { frontmatter } = Astro.props;
+import Site from './Site.astro';
+import { renderBody } from '../lib/article.js';
+const { post, profile, unavailable } = Astro.props;
 ---
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{frontmatter.title} | Abhiraj Singh</title>
-
-</head>
-<body>
-    <div class="container">
-        <a href="/blog/" class="nav-link">&larr; Back to Blog</a>
-
-        <article class="blog-card article">
-            {frontmatter.date && <div class="blog-meta" style="margin-bottom: 30px;">
-                <span>{frontmatter.date} • {frontmatter.category}</span>
-                <span>{frontmatter.readTime}</span>
-            </div>}
-
-            <h1 style="font-size: 2.5rem; letter-spacing: -1px; line-height: 1.1; margin-bottom: 10px;">
-                {frontmatter.title}
-            </h1>
-
-            {frontmatter.subtitle && (
-                <p style="font-size: 1.25rem; color: var(--text-muted); margin-bottom: 40px;">
-                    {frontmatter.subtitle}
-                </p>
-            )}
-
-            <div class="prose">
-                <slot />
-            </div>
-        </article>
-    </div>
-</body>
-</html>
+<Site {profile} {unavailable} title={post?.title ?? 'Post not found'} description={post?.excerpt}>
+  <a class="nav-link" href="/blog/">← Back to {profile.blogTitle}</a>
+  {post ? (
+    <article class="blog-card article">
+      <div class="blog-meta">
+        <span><time datetime={post.published}>{post.date}</time> • {post.category}</span>
+        {post.readTime && <span>{post.readTime}</span>}
+      </div>
+      <h1>{post.title}</h1>
+      <div class="prose" set:html={renderBody(post.body)} />
+    </article>
+  ) : <h1>Post not found</h1>}
+</Site>

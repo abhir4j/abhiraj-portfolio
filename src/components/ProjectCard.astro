@@ -1,0 +1,24 @@
+---
+const { project } = Astro.props;
+const tags = project.tags.split(',').map((tag: string) => tag.trim()).filter(Boolean);
+---
+<article class="project-card">
+  <h3>{project.title}</h3>
+  <p>{project.description}</p>
+  {tags.length > 0 && <div class="tags">{tags.map((tag: string) => <span>{tag}</span>)}</div>}
+  <div class="project-links">
+    {project.demo && <a href={project.demo} target="_blank" rel="noopener noreferrer">Live demo ↗</a>}
+    {project.repo && <a href={project.repo} target="_blank" rel="noopener noreferrer">Source ↗</a>}
+  </div>
+</article>
+<style>
+  .project-card { display:flex; flex-direction:column; padding:clamp(20px,3vw,30px); border:1px solid #ddd; border-radius:6px; background:white; overflow-wrap:anywhere; }
+  h3 { letter-spacing:-.04em; font-size:1.55rem; line-height:1.2; }
+  p { font-size:1rem; line-height:1.55; margin-bottom:18px; white-space:pre-line; }
+  .tags,.project-links { display:flex; flex-wrap:wrap; gap:6px; }
+  .tags { margin-top:auto; }
+  .tags span { padding:3px 9px; font-size:.75rem; background:#f3f4f4; color:#444; border-radius:4px; }
+  .project-links:not(:empty) { padding-top:18px; margin-top:20px; border-top:1px solid #eee; gap:18px; }
+  a { font-weight:600; font-size:.88rem; color:var(--accent,#111); }
+  a:hover { text-decoration:underline; }
+</style>

@@ -1,0 +1,98 @@
+---
+import { colors } from '../../lib/defaults.js';
+const { view, profile, revision, form } = Astro.props;
+const value = (name: string) => String(form?.get(name) ?? profile[name]);
+const links = form ? form.getAll('label').map((label: string, i: number) => [label,form.getAll('url')[i]]) : profile.links;
+const labels = { aboutTitle: 'About heading', projectsTitle: 'Projects heading', blogTitle: 'Blog heading',
+  writingTitle: 'Latest posts heading', readLabel: 'About button', blogLabel: 'Blog button' };
+const order = form?.get('order') ?? profile.order.join(',');
+const orders = ['about,projects,writing','about,writing,projects','projects,about,writing',
+  'projects,writing,about','writing,about,projects','writing,projects,about'];
+---
+<form method="post" class="panel edit">
+  <input type="hidden" name="revision" value={revision} />
+  <input type="hidden" name="action" value={view} />
+  {view === 'home' ? (
+    <>
+      <label>Display name<input name="name" value={value('name')} maxlength="80" required /></label>
+      <label>Tagline<textarea name="tagline" rows="2" maxlength="320" required>{value('tagline')}</textarea></label>
+      <div class="section-header"><h2>Social links</h2><button type="button" id="add-link">+ Add link</button></div>
+      <div id="links">
+        {links.map(([label, url]: string[]) => (
+          <div class="link-row">
+            <input name="label" aria-label="Link label" value={label} maxlength="40" placeholder="Label" />
+            <input name="url" aria-label="Link URL" type="url" value={url} maxlength="2000" placeholder="https://" />
+            <button type="button" data-remove aria-label="Remove link">×</button>
+          </div>
+        ))}
+      </div>
+      <template id="link-template">
+        <div class="link-row">
+          <input name="label" aria-label="Link label" maxlength="40" placeholder="Label" />
+          <input name="url" aria-label="Link URL" type="url" maxlength="2000" placeholder="https://" />
+          <button type="button" data-remove aria-label="Remove link">×</button>
+        </div>
+      </template>
+      <p class="hint">Edit the introduction under <a href="?view=about">About me</a>. Change section order and headings under <a href="?view=design">Appearance</a>.</p>
+    </>
+  ) : view === 'about' ? (
+    <>
+      <label>Homepage introduction <span>Markdown</span>
+        <textarea name="intro" rows="6" maxlength="4000" required>{value('intro')}</textarea>
+      </label>
+      <label>Full About page <span>Markdown</span>
+        <textarea name="about" class="writing" rows="18" maxlength="30000" required>{value('about')}</textarea>
+      </label>
+      <p class="hint">Use ## for a heading, **bold** for emphasis and a blank line between paragraphs.</p>
+    </>
+  ) : (
+    <>
+      <h2>Homepage layout</h2>
+      <div class="split">
+        <label>Section order
+          <select name="order">
+            {orders.map(option => <option value={option} selected={option === order}>{option.replaceAll(',', ' → ').replace('writing', 'posts')}</option>)}
+          </select>
+        </label>
+        <label>Latest posts to show
+          <select name="latest">{[1,2,3,5].map(n => <option value={n} selected={Number(value('latest')) === n}>{n}</option>)}</select>
+        </label>
+      </div>
+      <div class="checks">
+        {['about','projects','writing'].map(s => (
+          <label class="check"><input type="checkbox" name={'show-' + s} checked={form ? form.has('show-' + s) : !profile.hidden.includes(s)} />
+            Show {s === 'writing' ? 'posts' : s}
+          </label>
+        ))}
+      </div>
+      <p class="hint">Hidden sections still have their own public pages.</p>
+      <h2>Accent color</h2>
+      <div class="checks">
+        {Object.entries(colors).map(([name, color]) => <label class="check">
+          <input type="radio" name="color" value={name} checked={value('color') === name} />
+          <i style={'background:' + color}></i>{name}</label>)}
+      </div>
+      <h2>Headings and buttons</h2>
+      <div class="split">
+        {Object.entries(labels).map(([key,label]) => (
+          <label>{label}<input name={key} value={value(key)} maxlength={key.endsWith('Label') ? 40 : 60} required /></label>
+        ))}
+      </div>
+    </>
+  )}
+  <div class="foot"><button type="submit" class="primary">Save changes</button></div>
+</form>
+<script>
+  const links = document.getElementById('links');
+  const template = document.querySelector<HTMLTemplateElement>('#link-template');
+  document.getElementById('add-link')?.addEventListener('click', () => {
+    if (!links || !template || links.children.length >= 20) return;
+    links.append(template.content.cloneNode(true));
+    links.lastElementChild?.querySelector('input')?.focus();
+  });
+  links?.addEventListener('click', event => {
+    if (event.target instanceof Element && event.target.closest('[data-remove]')) {
+      event.target.closest('.link-row')?.remove();
+    }
+  });
+</script>

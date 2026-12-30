@@ -1,0 +1,78 @@
+---
+import { renderBody } from '../../lib/article.js';
+import { localTime } from '../../lib/editor.js';
+import ProjectCard from '../ProjectCard.astro';
+const { kind, item, form, revision, preview } = Astro.props;
+const post = kind === 'posts';
+const value = (key: string, fallback = '') => String(form?.get(key) ?? item?.[key] ?? fallback);
+const time = value('time', item?.published ? localTime(item.published) : '');
+const future = time && time > localTime(new Date().toISOString());
+---
+{preview && (
+  <section class="panel preview">
+    <div class="kicker">Preview · Unsaved</div>
+    {post ? (
+      <article>
+        <h2>{preview.title}</h2>
+        <p class="intro">{preview.date} · {preview.category} · {preview.readTime}</p>
+        <div class="markdown" set:html={renderBody(preview.body)} />
+      </article>
+    ) : <ProjectCard project={preview} />}
+    <a href="#editor">Continue editing ↓</a>
+  </section>
+)}
+<form method="post" id="editor" class="panel edit">
+  <input type="hidden" name="revision" value={revision}/>
+  <input type="hidden" name="kind" value={kind}/>
+  <input type="hidden" name="id" value={item?.id || ''}/>
+  <label>{post ? 'Title' : 'Project name'}
+    <input name="title" value={value('title')} maxlength={post ? 140 : 100} required />
+    {post && item && <small>Permanent link · /{item.id}/</small>}
+  </label>
+  {post ? (
+    <>
+      <div class="split">
+        <label>Category<input name="category" value={value('category')} maxlength="60" required /></label>
+        <label>Publish date and time (IST)
+          <input type="datetime-local" name="time" value={time} min="1900-01-01T00:00" max="9999-12-31T23:59" />
+        </label>
+      </div>
+      <p class="hint">Leave the date blank to publish now. Pick an earlier time to backdate, or a future time to schedule. All times use India Standard Time.</p>
+      <label>Summary <span>Optional</span>
+        <textarea name="excerpt" rows="2" maxlength="300" placeholder="Leave blank to use the beginning of your post.">{value('excerpt')}</textarea>
+      </label>
+      <label>Post <span>Markdown supported</span>
+        <textarea name="body" class="writing" rows="14" maxlength="60000" required>{value('body')}</textarea>
+      </label>
+    </>
+  ) : (
+    <>
+      <label>Description<textarea name="description" rows="5" maxlength="900" required>{value('description')}</textarea></label>
+      <label>Tags <span>Separate with commas</span><input name="tags" maxlength="180" value={value('tags')} /></label>
+      <div class="split">
+        <label>Live demo <span>Optional</span><input name="demo" type="url" placeholder="https://" maxlength="2000" value={value('demo')}/></label>
+        <label>Source code <span>Optional</span><input name="repo" type="url" placeholder="https://" maxlength="2000" value={value('repo')}/></label>
+      </div>
+    </>
+  )}
+  {item && !item.draft && <p class="hint">Saving as a draft removes this {post ? 'post' : 'project'} from the public site.</p>}
+  <div class="foot">
+    <button name="action" value="preview">Preview</button>
+    <button name="action" value="draft">Save draft</button>
+    <button name="action" value="save" class="primary" data-existing={item && !item.draft ? 'yes' : 'no'}>
+      {future ? 'Schedule' : item && !item.draft ? 'Save changes' : 'Publish'}
+    </button>
+  </div>
+</form>
+<script>
+  const date = document.querySelector<HTMLInputElement>('input[name=time]');
+  const save = document.querySelector<HTMLButtonElement>('button[value=save]');
+  if (date && save) {
+    const update = () => {
+      const then = Date.parse(date.value + ':00+05:30');
+      save.textContent = then > Date.now() ? 'Schedule' : save.dataset.existing === 'yes' ? 'Save changes' : 'Publish';
+    };
+    date.addEventListener('input', update);
+    update();
+  }
+</script>

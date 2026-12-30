@@ -1,63 +1,51 @@
 ---
+import Site from '../layouts/Site.astro';
 import PostCard from '../components/PostCard.astro';
+import ProjectCard from '../components/ProjectCard.astro';
 import { getPosts } from '../lib/posts.js';
+import { renderBody } from '../lib/article.js';
 export const prerender = false;
-const { posts } = await getPosts();
-import "../styles/style.css";
+const { posts, profile, projects, unavailable } = await getPosts(Astro.response);
+const [first, ...rest] = profile.name.split(/\s+/);
+const icons: Record<string, string> = { github: 'fa-brands fa-github', instagram: 'fa-brands fa-instagram',
+  youtube: 'fa-brands fa-youtube', leetcode: 'fa-solid fa-code', codechef: 'fa-solid fa-laptop-code',
+  codeforces: 'fa-solid fa-terminal', linkedin: 'fa-brands fa-linkedin' };
 ---
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Abhiraj Singh | Portfolio</title>
-    
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body>
-    <div class="container">
-        <header>
-            <h1 class="hero-title">Abhiraj<br>Singh</h1>
-            <p>Web Developer, Competitive Programmer, and Tech Enthusiast.</p>
-            
-            <div class="social-links">
-                <a href="https://github.com/abhir4j/" class="social-pill" target="_blank">
-                    <i class="fa-brands fa-github"></i> GitHub
-                </a>
-
-                <a href="https://instagram.com/ar4mbh/" class="social-pill" target="_blank">
-                    <i class="fa-brands fa-instagram"></i> Instagram
-                </a>
-
-                <a href="https://www.youtube.com/@ar4mbh/" class="social-pill" target="_blank">
-                    <i class="fa-brands fa-youtube"></i> Youtube
-                </a>
-                <a href="https://leetcode.com/u/abhirajsingh38/" class="social-pill" target="_blank">
-                    <i class="fa-solid fa-code"></i> LeetCode
-                </a>
-                <a href="https://www.codechef.com/users/abhirajsingh38/" class="social-pill" target="_blank">
-                    <i class="fa-solid fa-laptop-code"></i> CodeChef
-                </a>
-                <a href="https://codeforces.com/profile/ar4mbh/" class="social-pill" target="_blank">
-                    <i class="fa-solid fa-terminal"></i> Codeforces
-                </a>
-            </div>
-        </header>
-
-        <section>
-            <h2 class="section-title">About Me</h2>
-            <p>I am a 19-year-old from India and I am currently a senior studying Computer Science at ______. I am frequently known by my username abhirajsingh38.</p>
-            <br>
-            <p>I have been programming since I was 10 years old and I absolutely love it. I also have a lot of experience in Full-Stack Web Development. I am now interested in startups and it will very likely be my future career!</p>
-            <a href="/about/" class="btn">Read More</a>
-        </section>
-
-        <section>
-            <h2 class="section-title">Latest Writing</h2>
-            {posts[0] && <PostCard post={posts[0]} />}
-            <a href="/blog/" class="btn">View All Blogs</a>
-        </section>
+<Site {profile} {unavailable} title="Portfolio">
+  <header>
+    <h1 class="hero-title">{first}{rest.length > 0 && <br />}{rest.join(' ')}</h1>
+    <p>{profile.tagline}</p>
+    <div class="social-links">
+      {profile.links.map(([label, url]: string[]) => (
+        <a href={url} class="social-pill" target="_blank" rel="noopener noreferrer">
+          <i aria-hidden="true" class={icons[label.toLowerCase()] || 'fa-solid fa-link'}></i>{label}
+        </a>
+      ))}
     </div>
-</body>
-</html>
+  </header>
+  {profile.order.filter(s => !profile.hidden.includes(s)).map(s => (
+    s === 'about' ? (
+      <section id="about">
+        <h2 class="section-title">{profile.aboutTitle}</h2>
+        <div class="prose intro" set:html={renderBody(profile.intro)} />
+        <a class="btn" href="/about/">{profile.readLabel}</a>
+      </section>
+    ) : s === 'projects' ? (
+      <section id="projects">
+        <div class="section-head">
+          <h2 class="section-title">{profile.projectsTitle}</h2>
+          <a class="read-more-link" href="/projects/">All projects →</a>
+        </div>
+        <div class="project-grid">{projects.slice(0, 2).map(project => <ProjectCard {project} />)}</div>
+        {!projects.length && <p>No published projects yet.</p>}
+      </section>
+    ) : (
+      <section id="writing">
+        <h2 class="section-title">{profile.writingTitle}</h2>
+        {posts.slice(0, profile.latest).map(post => <PostCard {post} />)}
+        {!posts.length && <p>No published posts yet.</p>}
+        <a class="btn" href="/blog/">{profile.blogLabel}</a>
+      </section>
+    )
+  ))}
+</Site>
