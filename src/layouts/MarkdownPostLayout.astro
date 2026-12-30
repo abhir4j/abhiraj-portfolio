@@ -1,5 +1,4 @@
 ---
-// This is the correct way to import CSS in Astro
 import "../styles/style.css";
 
 const { frontmatter } = Astro.props;
@@ -11,29 +10,29 @@ const { frontmatter } = Astro.props;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{frontmatter.title} | Abhiraj Singh</title>
-   
+
 </head>
 <body>
     <div class="container">
-        <a href="/blog" class="nav-link">&larr; Back to Journal</a>
-        
-        <article class="blog-card" style="padding: 60px;">
-            <div class="blog-meta" style="margin-bottom: 30px;">
+        <a href="/blog/" class="nav-link">&larr; Back to Blog</a>
+
+        <article class="blog-card article">
+            {frontmatter.date && <div class="blog-meta" style="margin-bottom: 30px;">
                 <span>{frontmatter.date} • {frontmatter.category}</span>
                 <span>{frontmatter.readTime}</span>
-            </div>
+            </div>}
 
             <h1 style="font-size: 2.5rem; letter-spacing: -1px; line-height: 1.1; margin-bottom: 10px;">
                 {frontmatter.title}
             </h1>
-            
+
             {frontmatter.subtitle && (
                 <p style="font-size: 1.25rem; color: var(--text-muted); margin-bottom: 40px;">
                     {frontmatter.subtitle}
                 </p>
             )}
-            
-            <div style="font-size: 1.1rem; color: var(--text-color); line-height: 1.8;">
+
+            <div class="prose">
                 <slot />
             </div>
         </article>

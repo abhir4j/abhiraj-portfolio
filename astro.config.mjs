@@ -1,13 +1,20 @@
 // @ts-check
 
+import vercel from '@astrojs/vercel';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://example.com',
-	integrations: [mdx(), sitemap()],
+	site: 'https://abhiraj-singh.vercel.app',
+	adapter: vercel(),
+	redirects: {
+		'/about.html': '/about/',
+		'/blog.html': '/blog/',
+		'/posts/startingmycpjourney': '/posts/StartingMyCPJourney/',
+	},
+	integrations: [mdx(), sitemap({ filter: (url) => !new URL(url).pathname.startsWith('/admin') })],
 	fonts: [
 		{
 			provider: fontProviders.local(),

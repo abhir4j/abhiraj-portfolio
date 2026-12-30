@@ -1,47 +1,28 @@
 ---
-// This is the correct way to import CSS in Astro
-import "../styles/style.css";
-
-const allPosts = Object.values(import.meta.glob('./posts/*.md', { eager: true }));
+import '../styles/style.css';
+import PostCard from '../components/PostCard.astro';
+import { getPosts } from '../lib/posts.js';
+export const prerender = false;
+const { posts, unavailable } = await getPosts();
 ---
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Blog | Abhiraj Singh</title>
-    
-</head>
-<body>
-    <div class="container">
-        <a href="/" class="nav-link">&larr; Back to Home</a>
-        
-        <h1 class="hero-title" style="margin-bottom: 40px;">BLOG</h1>
-        
-        {allPosts.map((post) => (
-            <div class="blog-card">
-                <div class="blog-meta">
-                    <span>{post.frontmatter.date} • {post.frontmatter.category}</span>
-                    <span>{post.frontmatter.readTime}</span>
-                </div>
-                
-                <h3>{post.frontmatter.title}</h3>
-                {post.frontmatter.subtitle && (
-                    <p class="blog-subtitle">{post.frontmatter.subtitle}</p>
-                )}
-                
-                <div class="card-excerpt-container">
-                    <p>{post.frontmatter.excerpt}</p>
-                </div>
-                
-                <a href={post.url} class="read-more-link">Read the full post &rarr;</a>
-            </div>
-        ))}
-
-        <div class="center-block">
-            <a href="#" class="btn">Load Older Posts</a>
-        </div>
-    </div>
-</body>
+    <link rel="alternate" type="application/rss+xml" title="Abhiraj Singh" href="/rss.xml" />
+  </head>
+  <body>
+    <main class="container">
+      <a href="/" class="nav-link">&larr; Back to Home</a>
+      <h1 class="hero-title" style="margin-bottom: 40px;">Blog</h1>
+      {unavailable && <p>Recent posts are temporarily unavailable. Please try again in a moment.</p>}
+      {posts.map(post => <PostCard post={post} />)}
+      <footer class="journal-links">
+        <a href="/rss.xml">RSS feed</a>
+        <a href="/admin/" rel="nofollow">Author sign in</a>
+      </footer>
+    </main>
+  </body>
 </html>

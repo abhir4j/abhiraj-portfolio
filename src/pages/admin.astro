@@ -1,0 +1,139 @@
+---
+import '../styles/style.css';
+import { configured, lifetime, login, sameOrigin, signedIn } from '../lib/auth.js';
+import { makePost, readDraft, renderBody, validate } from '../lib/article.js';
+import { publish } from '../lib/storage.js';
+
+export const prerender = false;
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('X-Frame-Options', 'DENY');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+const key = process.env.BLOG_ADMIN_PASSWORD;
+const secure = !import.meta.env.DEV || Astro.url.protocol === 'https:';
+const name = secure ? '__Host-blog' : 'dev-blog';
+const session = { path: '/', secure, httpOnly: true, sameSite: 'strict' as const };
+const ready = configured(key) && !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
+const authorized = ready && signedIn(Astro.cookies.get(name)?.value, key);
+let error = '';
+let preview = false;
+let draft = { title: '', category: '', excerpt: '', body: '' };
+
+if (Astro.request.method === 'POST') {
+  if (!ready || !sameOrigin(Astro.request, Astro.url.origin)) {
+    return new Response('Forbidden', { status: 403 });
+  }
+  if (Number(Astro.request.headers.get('content-length')) > 850000) {
+    return new Response('Post too large', { status: 413 });
+  }
+  const form = await Astro.request.formData();
+  const action = form.get('action');
+  if (action === 'login') {
+    const token = login(form.get('password'), key);
+    if (token) {
+      Astro.cookies.set(name, token, { ...session, maxAge: lifetime });
+      return Astro.redirect('/admin/', 303);
+    }
+    Astro.response.status = 401;
+    error = 'Incorrect password. Please try again.';
+  } else if (action === 'logout') {
+    Astro.cookies.delete(name, session);
+    return Astro.redirect('/admin/', 303);
+  } else if (!authorized) {
+    Astro.response.status = 401;
+    error = 'Sign in to publish. If your session expired, go back to copy your draft first.';
+  } else if (action === 'preview' || action === 'publish') {
+    draft = readDraft(form);
+    error = validate(draft) ?? '';
+    if (error) {
+      Astro.response.status = 422;
+    } else if (action === 'preview') {
+      preview = true;
+    } else {
+      const post = makePost(draft);
+      try {
+        if (await publish(post)) return Astro.redirect('/blog/' + post.slug + '/', 303);
+        Astro.response.status = 409;
+        error = 'A post with this address already exists. Choose a different title.';
+      } catch {
+        Astro.response.status = 503;
+        error = 'Could not confirm publication. Check the blog in another tab before retrying.';
+      }
+    }
+  } else {
+    return new Response('Invalid action', { status: 400 });
+  }
+}
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Author | Abhiraj Singh</title>
+  </head>
+  <body>
+    <main class="container">
+      <nav>
+        <a href="/blog/" class="nav-link">&larr; Back to Blog</a>
+        {authorized && (
+          <form method="post">
+            <button name="action" value="logout" class="nav-link">Sign out</button>
+          </form>
+        )}
+      </nav>
+      <h1 class="hero-title">{authorized ? 'New post' : 'Author sign in'}</h1>
+      {error && <p role="alert">{error}</p>}
+      {!ready ? <p>Publishing is unavailable in this environment.</p> : !authorized ? (
+        <form method="post" class="blog-card login">
+          <label>Author password
+            <input type="password" name="password" autocomplete="current-password" required maxlength="256" />
+          </label>
+          <button class="btn" name="action" value="login">Sign in</button>
+        </form>
+      ) : (
+        <>
+          {preview && (
+            <article class="blog-card">
+              <div class="blog-meta"><span>Preview • {draft.category}</span><a href="#editor">Edit &darr;</a></div>
+              <h2>{draft.title}</h2>
+              <div class="prose" set:html={renderBody(draft.body)} />
+            </article>
+          )}
+          <form method="post" class="editor" id="editor">
+            <label>Title<input name="title" value={draft.title} maxlength="140" required /></label>
+            <label>Category<input name="category" value={draft.category} maxlength="60" required /></label>
+            <label>Summary <span>Optional, shown on the blog</span>
+              <textarea name="excerpt" rows="2" maxlength="300">{draft.excerpt}</textarea>
+            </label>
+            <label>Post <span>Markdown supported</span>
+              <textarea name="body" rows="15" maxlength="60000" required>{draft.body}</textarea>
+            </label>
+            <div class="actions">
+              <button class="btn secondary" name="action" value="preview">Preview</button>
+              <button class="btn" name="action" value="publish">Publish</button>
+            </div>
+          </form>
+        </>
+      )}
+    </main>
+  </body>
+</html>
+
+<style>
+  nav, .actions { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .actions { justify-content: flex-end; }
+  h1.hero-title { margin-bottom: 36px; font-size: clamp(2.35rem, 7vw, 4rem); }
+  button { font-family: inherit; cursor: pointer; background: none; border: 0; }
+  .secondary { background: white; color: #111; border: 1px solid #aaa; }
+  .secondary:hover { background: #eee; }
+  label { display: block; font-weight: 600; margin-bottom: 22px; }
+  label span { color: #666; font-size: .85rem; font-weight: 400; margin-left: 6px; }
+  input, textarea {
+    display: block; margin-top: 6px; width: 100%; border: 1px solid #ccc; border-radius: 4px;
+    font: 1rem/1.6 Inter, sans-serif; color: #111; padding: 12px; resize: vertical;
+  }
+  .login { max-width: 480px; }
+  [role=alert] { color: #932000; }
+</style>

@@ -1,5 +1,8 @@
 ---
-// This is the correct way to import CSS in Astro
+import PostCard from '../components/PostCard.astro';
+import { getPosts } from '../lib/posts.js';
+export const prerender = false;
+const { posts } = await getPosts();
 import "../styles/style.css";
 ---
 
@@ -47,18 +50,13 @@ import "../styles/style.css";
             <p>I am a 19-year-old from India and I am currently a senior studying Computer Science at ______. I am frequently known by my username abhirajsingh38.</p>
             <br>
             <p>I have been programming since I was 10 years old and I absolutely love it. I also have a lot of experience in Full-Stack Web Development. I am now interested in startups and it will very likely be my future career!</p>
-            <a href="about.html" class="btn">Read More</a>
+            <a href="/about/" class="btn">Read More</a>
         </section>
 
         <section>
             <h2 class="section-title">Latest Writing</h2>
-            <div class="blog-card">
-                <span class="blog-meta">July 15, 2026 • Competitive Programming</span>
-                <h3>Starting My Competitive Programming Journey</h3>
-                <p>I am new to competitive programming, and this is where I start.</p>
-                <a href="posts/startingmycpjourney" class="read-more-link">Read the full post &rarr;</a>
-            </div>
-            <a href="blog.html" class="btn">View All Blogs</a>
+            {posts[0] && <PostCard post={posts[0]} />}
+            <a href="/blog/" class="btn">View All Blogs</a>
         </section>
     </div>
 </body>

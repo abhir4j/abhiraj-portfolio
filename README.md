@@ -1,63 +1,24 @@
-# Astro Starter Kit: Blog
+# Abhiraj Singh’s portfolio
 
-```sh
-npm create astro@latest -- --template blog
-```
+The site runs on Astro and Vercel. The home page, [blog](https://abhiraj-singh.vercel.app/blog/) and RSS feed use the same list of published posts.
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Publishing
 
-Features:
+1. Open [the author page](https://abhiraj-singh.vercel.app/admin/) and enter the private author password.
+2. Add a title, category and Markdown body. A summary is optional.
+3. Choose **Preview** to check the article. Choose **Publish** to save it and open its public URL.
 
-- ✅ Minimal styling (make it your own!)
-- ✅ 100/100 Lighthouse performance
-- ✅ SEO-friendly with canonical URLs and Open Graph data
-- ✅ Sitemap support
-- ✅ RSS Feed support
-- ✅ Markdown & MDX support
+Preview does not save a draft. Keep a separate copy for longer writing sessions. Posts with the same generated URL are rejected to protect existing work. Sign out when finished.
 
-## 🚀 Project Structure
+The original posts are Markdown pages under `src/pages/posts/`. The editor adds new articles to `journal/posts.json` in a private Vercel Blob store. New posts appear without a rebuild. The editor does not modify the Git repository.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Development
 
-```text
-├── public/
-├── src/
-│   ├── assets/
-│   ├── components/
-│   ├── content/
-│   ├── layouts/
-│   └── pages/
-├── astro.config.mjs
-├── README.md
-├── package.json
-└── tsconfig.json
-```
+Use Node 22.12+ and run `npm ci`, `node --test` and `npm run build`. Start a local server with `npm run dev -- --background`. Stop it with `npm run dev -- stop`.
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Without server credentials the original posts still work and the editor is disabled. For a local publishing test, use a separate private Blob store and set these server environment variables before starting Astro.
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
+- `BLOB_READ_WRITE_TOKEN` for the private store
+- `BLOG_ADMIN_PASSWORD` with a unique random value of at least 32 characters
 
-The `src/content/` directory contains "collections" of related Markdown and MDX documents. Use `getCollection()` to retrieve posts from `src/content/blog/`, and type-check your frontmatter using an optional schema. See [Astro's Content Collections docs](https://docs.astro.build/en/guides/content-collections/) to learn more.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Check out [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
-
-## Credit
-
-This theme is based off of the lovely [Bear Blog](https://github.com/HermanMartinus/bearblog/).
+Never commit credentials or expose them as client environment variables. Production credentials belong in the Vercel project's Production environment. Rotate the author password there and redeploy to invalidate existing sessions on that deployment. Sessions expire after eight hours.

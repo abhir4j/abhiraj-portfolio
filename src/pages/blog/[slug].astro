@@ -1,0 +1,16 @@
+---
+import MarkdownPostLayout from '../../layouts/MarkdownPostLayout.astro';
+import { getPosts } from '../../lib/posts.js';
+import { renderBody } from '../../lib/article.js';
+
+export const prerender = false;
+const { posts, unavailable } = await getPosts();
+const post = posts.find(item => item.slug === Astro.params.slug);
+if (!post) Astro.response.status = unavailable ? 503 : 404;
+const fallback = unavailable ? 'Temporarily unavailable' : 'Post not found';
+---
+<MarkdownPostLayout frontmatter={post ?? { title: fallback }}>
+  {post
+    ? <Fragment set:html={renderBody(post.body)} />
+    : <p>{unavailable ? 'Please try again in a moment.' : 'Check the link or browse the blog for other posts.'}</p>}
+</MarkdownPostLayout>

@@ -201,27 +201,6 @@ section {
     margin-bottom: 20px;
 }
 
-/* The Fade-Out Effect */
-.card-excerpt-container {
-    position: relative;
-    max-height: 100px;
-    overflow: hidden;
-    color: var(--text-muted);
-    font-size: 1.05rem;
-    line-height: 1.7;
-    margin-bottom: 20px;
-}
-
-.card-excerpt-container::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: 50px;
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
-}
-
 .read-more-link {
     font-weight: 600;
     font-size: 0.95rem;
@@ -236,7 +215,29 @@ section {
     gap: 10px;
 }
 
-.center-block {
-    text-align: center;
-    margin-top: 40px;
+.journal-links {
+    display: flex;
+    justify-content: space-between;
+    font-size: .9rem;
+}
+
+.journal-links a { color: var(--text-muted); }
+.journal-links a:hover, .prose a, .blog-card h3 a:hover { text-decoration: underline; }
+.blog-meta { color: var(--text-muted); flex-wrap: wrap; gap: 4px 16px; }
+.blog-card { overflow-wrap: anywhere; padding: clamp(20px, 5vw, 40px); }
+.article { padding: clamp(20px, 6vw, 60px); }
+.prose { margin-top: 32px; line-height: 1.8; }
+.prose p { color: #333; }
+.prose :is(h1,h2,h3,h4) { margin: 1.4em 0 .55em; line-height: 1.3; }
+.prose :is(ul,ol) { margin: 0 0 1.4em 1.5em; }
+.prose pre { margin-bottom: 24px; background: #161616; color: white; padding: 18px; overflow-x: auto; }
+.prose :not(pre) > code { background: #eee; padding: .15em .3em; }
+.prose blockquote { border-left: 3px solid; padding-left: 20px; }
+.prose img { max-width: 100%; height: auto; }
+.prose table { display: block; overflow-x: auto; border-collapse: collapse; margin-bottom: 24px; }
+.prose :is(td,th) { border: 1px solid var(--border-color); padding: 6px 12px; }
+@media (max-width: 520px) {
+    h1.hero-title { font-size: 3rem; }
+    .blog-card h3 { line-height: 1.3; margin-bottom: 12px; }
+    .container { padding: 36px 16px; }
 }
